@@ -83,10 +83,12 @@ $("decisionForm").onsubmit=async e=>{
     show("replyLink",false);
   }else{
     $("resultTitle").textContent="تم تسجيل رفض الحجز";
-    $("resultText").textContent="تم تحديث حالة الحجز في Shopify. افتح رسالة الزبون الجاهزة من الزر ثم اضغط إرسال داخل بريدك.";
+    $("resultText").textContent="تم تحديث حالة الحجز في Shopify. افتح الرد الجاهز في Gmail، واختر المرسل orders@kweidersweets.co.uk، ثم اضغط إرسال.";
     const subject="KWEIDER Private Events — Booking "+booking.id;
     const body="Dear "+(booking.name||"Customer")+",\n\n"+text+"\n\nBooking reference: "+booking.id+"\n\nKWEIDER Private Events\norders@kweidersweets.co.uk";
-    $("replyLink").href="mailto:"+encodeURIComponent(booking.email)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    $("replyLink").href="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(booking.email)+"&su="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    $("replyLink").target="_blank"; $("replyLink").rel="noopener noreferrer";
+    $("replyLink").textContent="فتح الرد في Gmail";
     show("replyLink",true);
   }
   note("تم حفظ القرار بنجاح.","success");

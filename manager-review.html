@@ -27,6 +27,14 @@ footer{font-size:12px;text-align:center;color:#756b61;padding:22px}
   <h1>دخول المدير</h1><p class="muted">تسجيل الدخول مطلوب قبل الاطلاع على بيانات العميل أو اتخاذ قرار.</p>
   <form id="loginForm"><div class="field"><label for="password">كلمة مرور لوحة Private Events</label><input id="password" type="password" autocomplete="current-password" required/></div><p><button type="submit">دخول وعرض الحجز</button> <a class="button secondary" href="/admin">لوحة المدير</a></p></form>
  </section>
+ <section id="requests" class="card" hidden>
+   <h1>إدارة طلبات الحجوزات</h1>
+   <p class="muted">اختر طلباً لفتح شاشة المراجعة وتحديد الموافقة أو الرفض أو التحقق من العربون.</p>
+   <div class="row"><div class="field"><label for="requestFilter">عرض الطلبات</label>
+     <select id="requestFilter"><option value="open">الجديدة والعروض الجارية</option><option value="all">جميع الطلبات</option></select>
+   </div><button id="refreshRequests" type="button">تحديث الطلبات</button></div>
+   <div id="requestRows"></div>
+ </section>
  <section id="booking" hidden>
   <div class="card"><h1>مراجعة طلب الحجز</h1>
     <div class="row"><span>المرجع: <b id="ref" class="ltr"></b></span><span>الحالة: <b id="status"></b></span></div>

@@ -84,7 +84,8 @@ async function managerReview(req,env,url){
   if(result.errors?.length||result.data?.metaobjectUpdate?.userErrors?.length||
     result.data?.metaobjectUpdate?.metaobject?.id!==node.id)return json({error:"BOOKING_UPDATE_FAILED"},503);
   return json({ok:true,decision:b.decision,invoiceSent:false,invoicePending:b.decision==="approve",
-    paymentAmount:deposit,reference:b.reference});
+    paymentAmount:deposit,reference:b.reference,
+    shopifyAdminUrl:"https://admin.shopify.com/store/b5mva3-20/content/entries/private_event_request/"+node.id.split("/").pop()});
  }catch(e){
   console.error("manager decision failed",e?.name||"Error");
   return json({error:"MANAGER_DECISION_UNCERTAIN",message:"Check Shopify before attempting again."},503);

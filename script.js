@@ -1,19 +1,19 @@
 
-/* KWEIDER Private Events — approved live catalogue client.
- * This page receives public prices only. The Worker independently recomputes
+/* KWEIDER Private Events — direct approved Cloudflare D1 catalogue client.
+ * Reads the current owner-published prices on every visit (no GitHub copy needed). The Worker independently recomputes
  * every accepted request from Cloudflare D1 before writing to Shopify.
  */
 let PUBLISHED_CATALOG=null;
 let PUBLISHED_VERSION="";
 let CATALOG_BLOCKED=true;
-const PUBLISHED_CATALOG_PATH=new URL("./published-catalog.json",document.baseURI).href;
+const PUBLISHED_CATALOG_PATH="https://kweider-private-events-staging.abdokweider1.workers.dev/api/public-catalog";
 function publishedCategory(id){return PUBLISHED_CATALOG?.categories?.find(c=>c.id===id&&c.active===true)||null;}
 function publishedTier(id,tierId){return publishedCategory(id)?.tiers?.find(t=>t.id===tierId&&t.active===true)||null;}
 function validPublicMoney(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=100000&&Math.abs(v*100-Math.round(v*100))<0.000001;}
 async function loadPublishedPricing(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-    const res=await fetch(PUBLISHED_CATALOG_PATH,{cache:"no-store",signal:controller.signal,credentials:"omit"});
+    const res=await fetch(PUBLISHED_CATALOG_PATH,{method:"GET",mode:"cors",cache:"no-store",signal:controller.signal,credentials:"omit",headers:{"Accept":"application/json"}});
     if(!res.ok)throw Error("CATALOG_HTTP_"+res.status);
     const d=await res.json();
     if(!/^[a-f0-9]{64}$/.test(d?.version||"")||d.menuVerified!==true||d.reviewCount!==0||
@@ -30,6 +30,22 @@ async function loadPublishedPricing(){
         if(!validPublicMoney(tier.price)||typeof tier.id!=="string"||!Array.isArray(tier.choices))throw Error("CATALOG_INVALID_TIER");
         for(const item of tier.choices){
           if(!validPublicMoney(item.price)||typeof item.id!=="string")throw Error("CATALOG_INVALID_ITEM");
+        }
+      }
+    }
+    // Cloudflare returns verified menuRef metadata; normalize to the existing
+    // public UI flags without modifying prices, customer selection or payment flows.
+    for(const category of cats){
+      for(const tier of category.tiers||[]){
+        for(const item of tier.choices||[]){
+          item.hasMenuRef=!!item.menuRef;
+          item.menuLinked=item.menuLinked===true;
+          item.menuUnavailable=item.menuUnavailable===true;
+          item.menuOffer=item.menuOffer===true;
+          item.allowMenuOffer=item.allowMenuOffer===true;
+          item.coveragePerUnit=Number.isFinite(item.coveragePerUnit)&&item.coveragePerUnit>=1?item.coveragePerUnit:1;
+          item.image=typeof item.image==="string"?item.image:"";
+          item.unit=typeof item.unit==="string"?item.unit:(item.menuRef?.unit||"");
         }
       }
     }

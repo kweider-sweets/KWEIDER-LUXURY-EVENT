@@ -34,7 +34,7 @@ const publicCategories=categories.map(c=>{
     price:price(i.price),active:i.active===true,
     image:str(i.image??"",2000),unit:str(i.unit??"",100),
     coveragePerUnit:Number.isInteger(i.coveragePerUnit)?i.coveragePerUnit:1,
-    menuLinked:i.menuLinked===true,menuUnavailable:i.menuUnavailable===true,
+    hasMenuRef:!!i.menuRef,menuLinked:i.menuLinked===true,menuUnavailable:i.menuUnavailable===true,
     menuOffer:i.menuOffer===true,allowMenuOffer:i.allowMenuOffer===true
    }))
   }))

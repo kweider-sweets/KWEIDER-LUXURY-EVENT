@@ -67,6 +67,12 @@ async function managerReview(req,env,url){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(values.preferred_date||"")||
        !/^([01]\d|2[0-3]):[0-5]\d$/.test(values.preferred_time||""))
       return json({error:"EVENT_DATE_TIME_REQUIRED"},400);
+    // Recheck confirmed-booking clashes and management closures before requesting money.
+    const available=await availabilityCheck(env,{
+      id:b.reference,date:values.preferred_date,time:values.preferred_time,
+      duration:Number(values.duration_hours),guests:Number(values.guest_count)
+    });
+    if(!available.available)return json({error:"BOOKING_TIME_UNAVAILABLE"},409);
     deposit=charge/100;
     fields.push({key:"final_agreed_total",value:JSON.stringify({amount:(total/100).toFixed(2),currency_code:"GBP"})},
       {key:"deposit_amount",value:JSON.stringify({amount:deposit.toFixed(2),currency_code:"GBP"})},

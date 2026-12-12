@@ -64,6 +64,7 @@
       if (!cat) continue; // Existing legacy choices remain available if new data is incomplete.
       const enabled = cat.active === true;
       card.hidden = !enabled;
+      card.style.display = enabled ? "" : "none";
       card.disabled = !enabled;
       if (enabled) visible++;
       setText(card.querySelector("strong"), cat.name);

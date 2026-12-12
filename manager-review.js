@@ -45,8 +45,16 @@ async function load(){
     $("selected").textContent=booking.selected||"—";$("special").textContent=booking.notes||"";
     $("total").value=(booking.final??booking.estimated??0).toFixed(2);
     note("تم تحميل طلب الحجز. راجع التفاصيل وحدد قرار الإدارة.","success");
-    const locked=!["new","pending","quoted"].includes(String(booking.status).toLowerCase())||!!booking.draftOrderId||!!booking.paymentLink;
-    if(locked){$("submit").disabled=true;note("هذا الطلب مغلق أو لديه فاتورة مرتبطة. لا يُنشأ قرار أو رابط دفع مكرر. افتحه في Shopify للمراجعة.","error");}
+    const status=String(booking.status).toLowerCase();
+    const hasInvoice=!!booking.draftOrderId||!!booking.paymentLink;
+    const locked=!["new","pending","quoted"].includes(status)||hasInvoice;
+    show("decisionForm",!locked);
+    show("paymentBox",status==="quoted"&&hasInvoice);
+    if(locked){
+      note(hasInvoice&&status==="quoted"?
+        "هناك فاتورة عربون مرتبطة بالحجز. تحقق من وصول الدفع ثم أكد المناسبة إذا كان الموعد متاحاً.":
+        "هذا الحجز مغلق أو مُعالج سابقاً، ولا يمكن تكرار إرسال الفاتورة.","success");
+    }
     toggle();
   }catch(e){
     if(e.status===401){show("login",true);show("booking",false);note("سجّل الدخول بصلاحية المدير للمتابعة.");}
@@ -60,6 +68,65 @@ $("loginForm").onsubmit=async e=>{e.preventDefault();const password=$("password"
 document.querySelectorAll("input[name=decision]").forEach(x=>x.onchange=toggle);
 $("depositType").onchange=toggle;
 $("total").oninput=calculate;$("customDeposit").oninput=calculate;
+$("checkPayment").onclick=async ()=>{
+ if(!booking)return;
+ $("checkPayment").disabled=true;$("confirmBooking").disabled=true;
+ $("paymentInfo").textContent="جارٍ التحقق من Shopify...";
+ $("paymentInfo").className="notice";
+ try{
+  const x=await request("/api/manager/payment-check?ref="+encodeURIComponent(booking.id));
+  const p=x.payment||{};
+  const required=Number(booking.depositRequested);
+  const paid=p.state==="LINKED_ORDER_VERIFIED"&&p.financialStatus==="PAID"&&
+    Number.isFinite(Number(p.net))&&Number(p.net)+0.001>=required&&required>0;
+  if(paid){
+   $("paymentInfo").textContent="تم التحقق من استلام "+money(p.net)+" في Shopify. يمكن تأكيد المناسبة بعد مراجعة الموعد.";
+   $("paymentInfo").className="notice success";
+   $("confirmBooking").disabled=false;
+  }else{
+   $("paymentInfo").textContent="لم يتم إثبات دفع العربون بعد. الحالة: "+
+     (p.state==="NO_COMPLETED_ORDER"?"الفاتورة غير مدفوعة":(p.state||"غير مؤكد"))+
+     ". لن يُسمح بتأكيد الحجز.";
+   $("paymentInfo").className="notice";
+  }
+ }catch(e){
+  $("paymentInfo").textContent="فشل التحقق من الدفع: "+(e.message||"أعد المحاولة لاحقاً.");
+  $("paymentInfo").className="notice error";
+ }finally{$("checkPayment").disabled=false;}
+};
+$("confirmBooking").onclick=async ()=>{
+ if(!booking||sending||$("confirmBooking").disabled)return;
+ if(!confirm("هل تؤكد المناسبة بعد التحقق من استلام العربون وتوفر الموعد؟"))return;
+ sending=true;$("confirmBooking").disabled=true;
+ $("paymentInfo").textContent="جارٍ تأكيد الحجز في Shopify...";
+ try{
+  const outcome=await request("/api/manager/confirm",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({reference:booking.id,version:booking.version})
+  });
+  if(!outcome.confirmed)throw new Error("لم يتم تأكيد حالة الطلب.");
+  show("paymentBox",false);show("booking",false);show("result",true);
+  $("resultTitle").textContent="تم تأكيد المناسبة بعد التحقق من العربون";
+  $("resultText").textContent="تم تغيير حالة الحجز إلى Confirmed في Shopify. دفع العربون "+
+    money(outcome.verifiedNet)+" مؤكد. لم تُنشأ فاتورة إضافية.";
+  const subject="KWEIDER Private Events — Booking Confirmed "+booking.id;
+  const body="Dear "+(booking.name||"Customer")+",\n\nWe are pleased to confirm your private event booking at KWEIDER.\n\n"+
+    "Booking reference: "+booking.id+"\nEvent: "+booking.experience+" — "+booking.package+
+    "\nDate: "+booking.date+"\nTime: "+booking.time+
+    "\nGuests: "+booking.guests+"\n\nThank you,\nKWEIDER Private Events";
+  $("replyLink").href="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(booking.email)+
+    "&su="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  $("replyLink").target="_blank";$("replyLink").rel="noopener noreferrer";
+  $("replyLink").textContent="فتح رسالة تأكيد جاهزة في Gmail";
+  show("replyLink",true);
+  note("تم حفظ تأكيد الحجز. أرسل رسالة التأكيد من Gmail إذا أردت إشعاراً إضافياً.","success");
+ }catch(e){
+  $("paymentInfo").textContent="لم يكتمل التأكيد: "+(e.message||"تحقق من Shopify قبل تكرار العملية.");
+  $("paymentInfo").className="notice error";
+  $("checkPayment").disabled=false;
+ }finally{sending=false;}
+};
+
 $("decisionForm").onsubmit=async e=>{
  e.preventDefault();if(!booking||sending)return;
  const approve=currentDecision()==="approve",v=calculate(),text=$("customerMessage").value.trim(),staff=$("staffNote").value.trim();

@@ -1,0 +1,43 @@
+name: Verify KWEIDER Private Events live pricing bridge
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/verify-private-event-pricing.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check live price bridge without creating a booking
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const base='https://kweider-events-api.abdokweider1.workers.dev';
+          const origin='https://bookings.kweidersweets.co.uk';
+          const health=await fetch(base+'/pricing-health-v2',{signal:AbortSignal.timeout(20000)});
+          assert.equal(health.status,200,'Pricing health status');
+          const healthJson=await health.json();
+          assert.equal(healthJson.ok,true,'D1 quote bridge reports ready');
+          assert.equal(healthJson.venueTestPence,40000,'Venue 2h approved price £400');
+          assert.match(healthJson.version,/^[a-f0-9]{64}$/,'Approved version');
+          const preflight=await fetch(base+'/event-request-v2',{
+            method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'},signal:AbortSignal.timeout(15000)
+          });
+          assert.equal(preflight.status,204,'Browser CORS preflight');
+          assert.equal(preflight.headers.get('access-control-allow-origin'),origin,'Official site CORS permission');
+          const invalid=await fetch(base+'/event-request-v2',{
+            method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},
+            body:JSON.stringify({guests:0}),
+            signal:AbortSignal.timeout(15000)
+          });
+          assert.equal(invalid.status,400,'Invalid guest count must be rejected BEFORE any Shopify write');
+          const err=await invalid.json();
+          assert.equal(err.ok,false,'Invalid request rejected');
+          assert.match(err.message,/Guest count/,'Server V2 validation executed');
+          console.log('PASS: approved D1 quote, version, CORS, and safe V2 rejection');
+          JS

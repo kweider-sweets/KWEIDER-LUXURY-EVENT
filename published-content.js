@@ -1,12 +1,12 @@
 /*
  * KWEIDER Private Events — public editorial content bridge.
- * Loads only the owner-published catalogue's descriptive content from Cloudflare D1.
+ * Loads owner-approved editorial content directly from Cloudflare D1 after Save & Publish.
  * Does NOT replace checkout, availability, prices, tier rules or event-request APIs.
  * A failed request leaves the proven GitHub Pages customer journey untouched.
  */
 (() => {
   "use strict";
-  const FEED = new URL("./published-catalog.json", document.baseURI).href;
+  const FEED = "https://kweider-private-events-staging.abdokweider1.workers.dev/api/public-catalog";
   const VALID_CATEGORY_IDS = new Set([
     "venue-only", "breakfast", "lunch", "dinner", "sweets-coffee",
     "wedding", "special-events", "corporate-cultural"

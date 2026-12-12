@@ -1,6 +1,11 @@
 name: Sync KWEIDER Private Events public content
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-private-events-content.yml
+      - scripts/sync-private-events-catalog.mjs
   schedule:
     - cron: "3-58/5 * * * *"
 permissions:

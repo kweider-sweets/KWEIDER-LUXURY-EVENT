@@ -1,0 +1,85 @@
+{
+  "version": "0326d13bdb004f7c5466e31cd39f72a6cf6d9dad2ef1a0314764f153115e53ad",
+  "menuVerified": true,
+  "reviewCount": 0,
+  "catalog": {
+    "content": {
+      "title": "A Space for Life’s Finest Occasions.",
+      "titleAr": "",
+      "intro": "Reserve Kweider’s first floor and shape the hospitality around your guests — from private hire to breakfast, lunch, dinner and wedding service.",
+      "introAr": "احجز الطابق الأول بالكامل، واختر الضيافة التي تناسب مناسبتك وضيوفك.",
+      "heroImage": "https://bookings.kweidersweets.co.uk/images/venue-hero.webp",
+      "video": "https://bookings.kweidersweets.co.uk/media/venue-preview.mp4",
+      "tableUrl": "https://kweidersweets.co.uk/pages/book-a-table",
+      "terms": "",
+      "termsAr": "",
+      "contactUrl": ""
+    },
+    "categories": [
+      {
+        "id": "venue-only",
+        "name": "Venue Only",
+        "ar": "المكان فقط",
+        "description": "Private use of the full first floor.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/venue-only.webp"
+      },
+      {
+        "id": "breakfast",
+        "name": "Damascene Breakfast",
+        "ar": "المكان + الفطور",
+        "description": "Classic · Super · Luxury packages.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/breakfast.webp"
+      },
+      {
+        "id": "lunch",
+        "name": "Private Lunch",
+        "ar": "المكان + الغداء",
+        "description": "Classic · Super · Luxury packages.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/lunch.webp"
+      },
+      {
+        "id": "dinner",
+        "name": "Private Dinner",
+        "ar": "المكان + العشاء",
+        "description": "Classic · Super · Luxury packages.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/dinner.webp"
+      },
+      {
+        "id": "sweets-coffee",
+        "name": "Damascene Sweets & Coffee",
+        "ar": "حلويات دمشقية وقهوة",
+        "description": "Classic · Super · Luxury hospitality.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/sweets-drinks.webp"
+      },
+      {
+        "id": "wedding",
+        "name": "Wedding Hospitality",
+        "ar": "ضيافة حفلات الزفاف",
+        "description": "Classic · Super · Luxury · Wedding Dinner.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/wedding.webp"
+      },
+      {
+        "id": "special-events",
+        "name": "Special Events",
+        "ar": "فعاليات خاصة",
+        "description": "Tailored event request with our management team.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/venue-hero.webp"
+      },
+      {
+        "id": "corporate-cultural",
+        "name": "Corporate & Cultural Events",
+        "ar": "مؤسسات وفعاليات ثقافية",
+        "description": "Meetings, workshops, talks and cultural gatherings.",
+        "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/special-events.webp"
+      }
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/>
+<title>KWEIDER — مراجعة طلب الحجز</title>
+<style>
+:root{color-scheme:light;--burg:#571a29;--gold:#aa813b;--ink:#241f1d;--bg:#f8f4ee}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+header{background:var(--burg);color:#fff;padding:18px max(18px,calc((100vw - 890px)/2));box-shadow:0 2px 12px #0001}
+header b{font-size:20px;letter-spacing:.5px}header small{display:block;color:#e1cda7}
+main{max-width:890px;margin:24px auto;padding:0 15px 50px}.card{background:#fff;border:1px solid #e5ded4;border-radius:14px;padding:22px;margin-bottom:17px;box-shadow:0 1px 3px #00000008}
+h1{font-size:23px;margin:0 0 10px}h2{font-size:18px;color:var(--burg);margin:0 0 10px}.muted{color:#6e6663}.row{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.field{display:grid;gap:5px}label{font-weight:600}input,select,textarea{width:100%;font:inherit;border:1px solid #c7c0b8;border-radius:8px;padding:11px;background:white;color:#211d1a}textarea{min-height:95px;resize:vertical}input:focus,textarea:focus,select:focus{outline:2px solid #ae8c55;border-color:transparent}
+button,.button{border:0;border-radius:9px;background:var(--burg);color:white;font:inherit;font-weight:700;padding:12px 19px;cursor:pointer;text-decoration:none;display:inline-block}
+button.secondary,.button.secondary{background:#f3eee7;color:#582437;border:1px solid #d9c7ad}button:disabled{opacity:.5;cursor:not-allowed}
+.notice{border-right:4px solid #b1894a;background:#fcf7ec;padding:13px 15px;margin:12px 0;border-radius:5px;white-space:pre-wrap}
+.error{border-right-color:#b44343;background:#fff1f0}.success{border-right-color:#28804b;background:#f0faf2}
+.summary{white-space:pre-wrap;max-height:260px;overflow:auto;background:#f8f6f2;padding:12px;border-radius:8px}
+.choice{display:flex;gap:16px;flex-wrap:wrap;padding:10px 0}.choice label{display:flex;align-items:center;gap:7px;cursor:pointer}.choice input{width:auto}
+.price{font-size:24px;font-weight:800;color:var(--burg)}small{font-size:12px}.ltr{direction:ltr;text-align:left;unicode-bidi:plaintext}
+footer{font-size:12px;text-align:center;color:#756b61;padding:22px}
+[hidden]{display:none!important}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card{padding:16px}header{padding:14px 18px}h1{font-size:20px}}
+</style></head>
+<body><header><b>KWEIDER PRIVATE EVENTS</b><small>إدارة طلبات المناسبات • Booking review</small></header>
+<main>
+ <div id="notice" class="notice" role="status">جارٍ التحقق من الجلسة...</div>
+ <section id="login" class="card" hidden>
+  <h1>دخول المدير</h1><p class="muted">تسجيل الدخول مطلوب قبل الاطلاع على بيانات العميل أو اتخاذ قرار.</p>
+  <form id="loginForm"><div class="field"><label for="password">كلمة مرور لوحة Private Events</label><input id="password" type="password" autocomplete="current-password" required/></div><p><button type="submit">دخول وعرض الحجز</button> <a class="button secondary" href="/admin">لوحة المدير</a></p></form>
+ </section>
+ <section id="booking" hidden>
+  <div class="card"><h1>مراجعة طلب الحجز</h1>
+    <div class="row"><span>المرجع: <b id="ref" class="ltr"></b></span><span>الحالة: <b id="status"></b></span></div>
+    <div class="grid"><div><small class="muted">العميل</small><div id="name"></div><div id="email" class="ltr"></div><div id="phone" class="ltr"></div></div>
+    <div><small class="muted">المناسبة</small><div id="event"></div><div id="date"></div><div id="guests"></div></div></div>
+    <div class="row"><span>التقدير الأصلي</span><strong class="price" id="estimate"></strong></div>
+    <details><summary>عرض الأصناف وملاحظات العميل</summary><div id="selected" class="summary"></div><p id="special" class="summary"></p></details>
+  </div>
+  <form id="decisionForm" class="card">
+   <h2>١. قرار الإدارة</h2>
+   <div class="choice"><label><input type="radio" name="decision" value="approve" checked> موافقة وإرسال فاتورة العربون</label><label><input type="radio" name="decision" value="reject"> رفض الطلب</label></div>
+   <div id="moneyFields">
+    <h2>٢. السعر والدفع</h2>
+    <div class="grid"><div class="field"><label for="total">المبلغ النهائي (£)</label><input id="total" inputmode="decimal" type="number" step=".01" min=".01" max="100000" required></div>
+    <div class="field"><label for="depositType">العربون</label><select id="depositType"><option value="50">50% من المبلغ</option><option value="100">دفع كامل المبلغ</option><option value="custom">مبلغ مخصص (لا يقل عن 50%)</option></select></div></div>
+    <div id="customDepositWrap" class="field" hidden><label for="customDeposit">مبلغ العربون (£)</label><input id="customDeposit" type="number" min=".01" max="100000" step=".01"></div>
+    <div class="row"><span>المطالبة التي ستُرسل للعميل</span><strong id="charge" class="price">£0.00</strong></div>
+   </div>
+   <h2>٣. الملاحظات والرد</h2>
+   <div class="field"><label for="staffNote">ملاحظة داخلية للموظف — لا تُرسل للزبون</label><textarea id="staffNote" maxlength="1000" placeholder="التجهيزات المطلوبة أو سبب القرار"></textarea></div>
+   <div class="field"><label for="customerMessage">رسالة الزبون</label><textarea id="customerMessage" maxlength="1200" required></textarea></div>
+   <div id="rejectHelp" class="notice" hidden>عند الرفض يُسجّل القرار في Shopify، ويُفتح لك رد جاهز للبريد؛ اضغط إرسال من البريد لإرساله فعلياً. لا توجد أتمتة لإرسال رسائل الرفض حتى الآن.</div>
+   <p class="muted"><small id="promise">لن يُحصّل أي مبلغ دون أن يدفع العميل بنفسه. الإرسال يطلب الدفع بواسطة فاتورة Shopify.</small></p>
+   <button id="submit" type="submit">موافقة وإرسال فاتورة Shopify</button>
+  </form>
+ </section>
+ <section id="result" class="card" hidden><h2 id="resultTitle"></h2><p id="resultText"></p><p><a id="replyLink" class="button" hidden>فتح رد الزبون في البريد</a> <a id="backToAdmin" class="button secondary" href="/admin">لوحة الإدارة</a></p></section>
+</main><footer>للمدير فقط • لا يُعتمد الحجز نهائياً إلا بعد مراجعة توفر المكان والدفع.</footer>
+<script src="/review/app.js" defer></script></body></html>

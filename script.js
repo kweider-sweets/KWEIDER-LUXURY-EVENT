@@ -1,4 +1,66 @@
 
+/* KWEIDER Private Events — approved live catalogue client.
+ * This page receives public prices only. The Worker independently recomputes
+ * every accepted request from Cloudflare D1 before writing to Shopify.
+ */
+let PUBLISHED_CATALOG=null;
+let PUBLISHED_VERSION="";
+let CATALOG_BLOCKED=true;
+const PUBLISHED_CATALOG_PATH=new URL("./published-catalog.json",document.baseURI).href;
+function publishedCategory(id){return PUBLISHED_CATALOG?.categories?.find(c=>c.id===id&&c.active===true)||null;}
+function publishedTier(id,tierId){return publishedCategory(id)?.tiers?.find(t=>t.id===tierId&&t.active===true)||null;}
+function validPublicMoney(v){return typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=100000&&Math.abs(v*100-Math.round(v*100))<0.000001;}
+async function loadPublishedPricing(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const res=await fetch(PUBLISHED_CATALOG_PATH,{cache:"no-store",signal:controller.signal,credentials:"omit"});
+    if(!res.ok)throw Error("CATALOG_HTTP_"+res.status);
+    const d=await res.json();
+    if(!/^[a-f0-9]{64}$/.test(d?.version||"")||d.menuVerified!==true||d.reviewCount!==0||
+       !Array.isArray(d.catalog?.categories)||d.catalog.categories.length!==8)throw Error("CATALOG_NOT_APPROVED");
+    const cats=d.catalog.categories;
+    if(new Set(cats.map(c=>c.id)).size!==8||!cats.some(c=>c.active))throw Error("CATALOG_INVALID_CATEGORIES");
+    for(const c of cats){
+      if(!["fixed","per-guest","quote"].includes(c.kind)||typeof c.active!=="boolean"||
+         !Number.isInteger(c.min)||!Number.isInteger(c.max)||c.min<40||c.max>85)throw Error("CATALOG_INVALID_CATEGORY");
+      for(const dur of c.durations||[]){
+        if(!Number.isInteger(dur.hours)||dur.hours<1||dur.hours>24||!validPublicMoney(dur.price))throw Error("CATALOG_INVALID_DURATION");
+      }
+      for(const tier of c.tiers||[]){
+        if(!validPublicMoney(tier.price)||typeof tier.id!=="string"||!Array.isArray(tier.choices))throw Error("CATALOG_INVALID_TIER");
+        for(const item of tier.choices){
+          if(!validPublicMoney(item.price)||typeof item.id!=="string")throw Error("CATALOG_INVALID_ITEM");
+        }
+      }
+    }
+    PUBLISHED_CATALOG=d.catalog;
+    PUBLISHED_VERSION=d.version;
+    for(const c of cats){
+      EXPERIENCE_META[c.id]=[c.name,c.ar||""];
+      if(c.kind==="per-guest"){
+        const tiers={};
+        for(const t of c.tiers.filter(x=>x.active===true)){
+          tiers[t.id]={
+            name:t.name,price:t.price,
+            included:String(t.included||"").split(/\r?\n/).filter(Boolean),
+            note:t.description||"",
+            requirement:{type:t.coverage?"coverage":"optional",group:c.id+"-"+t.id,items:"published"}
+          };
+        }
+        PACKAGES[c.id]={title:c.name,ar:c.ar||"",tiers};
+      }
+    }
+    const initial=publishedCategory(state.packageId);
+    if(!initial)state.packageId=cats.find(c=>c.active).id;
+    CATALOG_BLOCKED=false;
+    return true;
+  }catch(error){
+    console.warn("Published pricing unavailable — booking submissions disabled",error?.message||"unavailable");
+    CATALOG_BLOCKED=true;
+    return false;
+  }finally{clearTimeout(timer);}
+}
+
 const state = {
   guests: 40,
   packageId: "venue-only",
@@ -211,14 +273,14 @@ function toLatinDigits(value){
 }
 function cleanQty(value){
   const n=Number(toLatinDigits(value).replace(/[^0-9]/g,""));
-  return Math.max(0,Math.min(999,Number.isFinite(n)?n:0));
+  return Math.max(0,Math.min(200,Number.isFinite(n)?n:0));
 }
 function clampGuests(value){
   const n=Number(toLatinDigits(value).replace(/[^0-9]/g,""));
   return Math.min(85,Math.max(1,Number.isFinite(n)?n:1));
 }
 function privateEligible(){return state.guests>=40;}
-function isTailored(){return ["special-events","corporate-cultural"].includes(state.packageId);}
+function isTailored(){return PUBLISHED_CATALOG?publishedCategory(state.packageId)?.kind==="quote":["special-events","corporate-cultural"].includes(state.packageId);}
 function isHospitality(){return state.packageId!=="venue-only"&&!isTailored();}
 function experienceMeta(){return EXPERIENCE_META[state.packageId]||["Private Event","مناسبة خاصة"];}
 function selectedTier(){
@@ -237,11 +299,17 @@ function resetChoices(){
   state.quantities={};
   state.coffeeChoice="Cardamom Arabic Coffee";
 }
-function venueOnlyRate(){return state.duration?VENUE_ONLY_RATES[state.duration]||0:0;}
-function extraTimeFee(){return isHospitality()?(EXTRA_TIME[state.duration]||0):0;}
+function venueOnlyRate(){if(!state.duration)return 0;const d=publishedCategory("venue-only")?.durations?.find(x=>x.hours===state.duration);return d?d.price:(VENUE_ONLY_RATES[state.duration]||0);}
+function extraTimeFee(){if(!isHospitality())return 0;const d=publishedCategory(state.packageId)?.durations?.find(x=>x.hours===state.duration);return d?d.price:(EXTRA_TIME[state.duration]||0);}
 
 function itemsForRequirement(req){
   if(!req)return [];
+  if(req.items==="published"){
+    const t=publishedTier(state.packageId,state.tierId);
+    return (t?.choices||[]).filter(i=>i.active===true&&!i.menuUnavailable&&(!i.menuOffer||i.allowMenuOffer)&&(!i.hasMenuRef||i.menuLinked)).map(i=>({
+      id:i.id,name:i.name,ar:i.ar||"",price:i.price,coveragePerUnit:i.coveragePerUnit||1
+    }));
+  }
   if(req.items==="breakfast")return BREAKFAST_MAINS;
   if(req.items==="meal-main")return LUNCH_DINNER_MAINS;
   if(req.items==="sweets")return SWEET_CHOICES;
@@ -253,7 +321,7 @@ function assignedForRequirement(){
   const tier=selectedTier();
   const req=tier?.requirement;
   if(!req||req.type!=="coverage")return 0;
-  return itemsForRequirement(req).reduce((sum,item)=>sum+qty(req.group,item.id),0);
+  return itemsForRequirement(req).reduce((sum,item)=>sum+qty(req.group,item.id)*(item.coveragePerUnit||1),0);
 }
 function coverageReady(){
   const tier=selectedTier();
@@ -274,56 +342,39 @@ function hospitalityBaseTotal(){
 function hospitalitySubtotal(){return hospitalityBaseTotal()+selectionExtraTotal();}
 
 function updateDurationOptions(){
+  const panel=document.getElementById("durationPanel");
   const intro=document.getElementById("durationIntro");
   const note=document.getElementById("durationNote");
   const badge=document.getElementById("recommendedDuration");
-  const buttons=[...document.querySelectorAll(".duration-btn")];
-  if(!buttons.length)return;
-
-  if(isTailored()){
-    document.getElementById("durationPanel").hidden=true;
-    return;
+  const grid=panel?.querySelector(".duration-grid");
+  if(!grid)return;
+  if(isTailored()){panel.hidden=true;return;}
+  panel.hidden=false;
+  const published=publishedCategory(state.packageId);
+  const config=(published?.durations||[]).map(d=>({hours:d.hours,sub:state.packageId==="venue-only"?money(d.price):(d.price===0?"Included":"+ "+money(d.price))}));
+  if(!config.length){
+    const raw=state.packageId==="venue-only"?[{hours:2,sub:money(400)},{hours:4,sub:money(700)},{hours:6,sub:money(1000)}]:[{hours:2,sub:"Included"},{hours:3,sub:"+ £150"},{hours:4,sub:"+ £250"}];
+    config.push(...raw);
   }
-
-  document.getElementById("durationPanel").hidden=false;
-
-  const config=state.packageId==="venue-only"
-    ? [
-        {hours:2,sub:money(400)},
-        {hours:4,sub:money(700)},
-        {hours:6,sub:money(1000)}
-      ]
-    : [
-        {hours:2,sub:"Included"},
-        {hours:3,sub:"+ £150"},
-        {hours:4,sub:"+ £250"}
-      ];
-
-  const validHours=config.map(item=>item.hours);
-  if(state.duration!==null&&!validHours.includes(state.duration))state.duration=null;
-
-  if(state.packageId==="venue-only"){
-    intro.textContent="Choose how long you need the full first-floor venue.";
-    note.textContent="Venue Only: 2 hours £400 · 4 hours £700 · 6 hours £1,000.";
-  }else{
-    intro.textContent="The first 2 hours are included. Choose the duration yourself; extra time is added only if selected.";
-    note.textContent="2 hours included · 3 hours +£150 · 4 hours +£250 · Longer events are arranged with management.";
-  }
-
-  badge.textContent=state.duration?`${state.duration}h selected`:"Choose duration";
+  if(!config.some(c=>c.hours===state.duration))state.duration=null;
+  intro.textContent=state.packageId==="venue-only"?"Choose how long you need the full first-floor venue.":"Choose your preferred event duration.";
+  note.textContent=config.map(c=>c.hours+" hours "+c.sub).join(" · ");
+  badge.textContent=state.duration?state.duration+"h selected":"Choose duration";
   badge.classList.toggle("is-complete",Boolean(state.duration));
-
-  buttons.forEach((btn,i)=>{
-    const c=config[i];
-    const selected=state.duration===c.hours;
-    btn.dataset.hours=c.hours;
-    btn.querySelector("strong").textContent=c.hours;
-    btn.querySelector("span").textContent="hours";
-    btn.querySelector("small").textContent=c.sub;
-    btn.classList.toggle("is-selected",selected);
-    btn.classList.remove("is-recommended");
-    btn.setAttribute("aria-pressed",selected?"true":"false");
-  });
+  grid.replaceChildren();
+  for(const c of config){
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="duration-btn"+(state.duration===c.hours?" is-selected":"");
+    btn.dataset.hours=String(c.hours);
+    btn.setAttribute("aria-pressed",state.duration===c.hours?"true":"false");
+    const strong=document.createElement("strong");strong.textContent=String(c.hours);
+    const span=document.createElement("span");span.textContent="hours";
+    const small=document.createElement("small");small.textContent=c.sub;
+    btn.append(strong,span,small);
+    btn.onclick=()=>{state.duration=c.hours;updateDurationOptions();renderSelection();updateSummary();};
+    grid.appendChild(btn);
+  }
 }
 
 function tierButtonsHtml(def){
@@ -332,7 +383,7 @@ function tierButtonsHtml(def){
     <div class="tier-switch ${entries.length===4?"four":""}" role="tablist" aria-label="${def.title} package level">
       ${entries.map(([id,tier])=>`
         <button type="button" class="tier-tab ${state.tierId===id?"is-selected":""}" data-tier="${id}">
-          <span>${tier.name}</span>
+          <span>${escapeHtml(tier.name)}</span>
           <strong>${money(tier.price)} <small>pp</small></strong>
           ${id==="super"?'<em>Most Popular</em>':""}
         </button>`).join("")}
@@ -344,20 +395,20 @@ function includedHtml(tier){
       <div class="package-detail-head">
         <div>
           <span class="detail-kicker">YOUR PACKAGE</span>
-          <h4>${tier.name} · ${money(tier.price)} per guest</h4>
-          <p>${tier.note||""}</p>
+          <h4>${escapeHtml(tier.name)} · ${money(tier.price)} per guest</h4>
+          <p>${escapeHtml(tier.note||"")}</p>
         </div>
         <div class="base-total">
           <small>Base for ${state.guests} guests</small>
           <strong>${money(tier.price*state.guests)}</strong>
         </div>
       </div>
-      <div class="included-chips">${tier.included.map(x=>`<span>✓ ${x}</span>`).join("")}</div>
+      <div class="included-chips">${tier.included.map(x=>`<span>✓ ${escapeHtml(x)}</span>`).join("")}</div>
     </div>`;
 }
 
 function renderQuantityChoices(items,group,{required=false,title="Choose items",subtitle=""}={}){
-  const assigned=items.reduce((s,item)=>s+qty(group,item.id),0);
+  const assigned=items.reduce((s,item)=>s+qty(group,item.id)*(item.coveragePerUnit||1),0);
   const target=state.guests;
   const remaining=Math.max(0,target-assigned);
   const extra=Math.max(0,assigned-target);
@@ -383,12 +434,12 @@ function renderQuantityChoices(items,group,{required=false,title="Choose items",
         ${items.map(item=>`
           <article class="choice-item ${qty(group,item.id)>0?"is-active":""}">
             <div class="choice-copy">
-              <strong>${item.name}</strong>
-              <small>${item.ar}</small>
+              <strong>${escapeHtml(item.name)}</strong>
+              <small>${escapeHtml(item.ar)}</small>
               <span>${money(item.price)} each</span>
             </div>
             <div class="mini-qty">
-              <button type="button" data-qty-dec="${group}|${item.id}" aria-label="Decrease ${item.name}">−</button>
+              <button type="button" data-qty-dec="${group}|${item.id}" aria-label="Decrease ${escapeHtml(item.name)}">−</button>
               <input
                 type="text"
                 inputmode="numeric"
@@ -398,8 +449,8 @@ function renderQuantityChoices(items,group,{required=false,title="Choose items",
                 autocomplete="off"
                 data-qty-input="${group}|${item.id}"
                 value="${qty(group,item.id)}"
-                aria-label="${item.name} quantity">
-              <button type="button" data-qty-inc="${group}|${item.id}" aria-label="Increase ${item.name}">+</button>
+                aria-label="${escapeHtml(item.name)} quantity">
+              <button type="button" data-qty-inc="${group}|${item.id}" aria-label="Increase ${escapeHtml(item.name)}">+</button>
             </div>
           </article>`).join("")}
       </div>
@@ -414,18 +465,38 @@ function renderQuantityChoices(items,group,{required=false,title="Choose items",
 }
 
 function renderCoffeeChoices(){
-  return `
-    <div class="choice-block compact-choice">
-      <div class="choice-block-head"><div><span class="detail-kicker">INCLUDED CHOICE</span><h4>Coffee service</h4></div></div>
-      <div class="simple-choice-row">
-        ${["Cardamom Arabic Coffee","Roasted Espresso"].map(x=>`
-          <button type="button" data-coffee="${x}" class="${state.coffeeChoice===x?"is-selected":""}">${x}</button>`).join("")}
-      </div>
-    </div>`;
+  const choices=publishedCategory(state.packageId)?.coffeeChoices||["Cardamom Arabic Coffee","Roasted Espresso"];
+  if(!choices.length)return "";
+  if(!choices.includes(state.coffeeChoice))state.coffeeChoice=choices[0];
+  return '<div class="choice-block compact-choice"><div class="choice-block-head"><div><span class="detail-kicker">INCLUDED CHOICE</span><h4>Coffee service</h4></div></div><div class="simple-choice-row">'+choices.map(x=>
+    '<button type="button" data-coffee="'+escapeHtml(x)+'" class="'+(state.coffeeChoice===x?'is-selected':'')+'">'+escapeHtml(x)+'</button>'
+  ).join("")+'</div></div>';
 }
 
 function renderTierExperience(){
   const def=PACKAGES[state.packageId];
+  if(PUBLISHED_CATALOG){
+    const content=document.getElementById("selectionContent");
+    document.getElementById("selectionTitle").textContent=def?.title||"Choose a package";
+    document.getElementById("selectionIntro").textContent="Choose your package, then select hospitality items for your guests.";
+    if(!def){content.textContent="Package unavailable.";return;}
+    let html=tierButtonsHtml(def);
+    const tier=selectedTier();
+    if(!tier)html+='<div class="tier-empty-state">Choose a package level to view the included hospitality.</div>';
+    else{
+      html+=includedHtml(tier);
+      const req=tier.requirement;
+      if(state.packageId==="sweets-coffee")html+=renderCoffeeChoices();
+      html+=renderQuantityChoices(itemsForRequirement(req),req.group,{
+        required:req.type==="coverage",
+        title:"Choose hospitality items",
+        subtitle:req.type==="coverage"?"Select enough portions to cover your guests.":"Optional hospitality extras."
+      });
+    }
+    content.innerHTML=html;
+    bindSelectionControls();
+    return;
+  }
   const content=document.getElementById("selectionContent");
   document.getElementById("selectionTitle").textContent=def.title;
   document.getElementById("selectionIntro").textContent="Choose Classic, Super or Luxury first. The detailed selection opens only after your package is chosen.";
@@ -675,7 +746,7 @@ function syncSubmitState(){
     btn.textContent="Request Received ✓";
     return;
   }
-  const ready=bookingReady();
+  const ready=bookingReady()&&!CATALOG_BLOCKED;
   btn.disabled=!ready;
   btn.classList.toggle("is-disabled",!ready);
 
@@ -694,6 +765,7 @@ function syncSubmitState(){
   } else {
     btn.textContent="Send Booking Request";
   }
+  if(CATALOG_BLOCKED)btn.textContent="Published prices temporarily unavailable";
 }
 
 function updateSummary(){
@@ -756,7 +828,7 @@ function updateSummary(){
 }
 
 function setPackage(id){
-  if(!privateEligible())return;
+  if(!privateEligible()||(PUBLISHED_CATALOG&&!publishedCategory(id)))return;
   state.packageId=id;
   state.tierId=null;
   resetChoices();
@@ -1111,10 +1183,12 @@ function createSubmissionId(){
 }
 
 async function sendEventRequest(payload){
+  if(CATALOG_BLOCKED||!PUBLISHED_VERSION)throw Error("Published prices unavailable. Refresh the page.");
+  payload.catalogVersion=PUBLISHED_VERSION;
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),20000);
   try{
-    const response=await fetch(EVENTS_API_URL,{
+    const response=await fetch(EVENTS_API_URL+"-v2",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify(payload),
@@ -1308,4 +1382,4 @@ function init(){
   updateSummary();
 }
 
-init();
+(async()=>{await loadPublishedPricing();init();})();

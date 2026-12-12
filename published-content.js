@@ -6,7 +6,7 @@
  */
 (() => {
   "use strict";
-  const FEED = "https://kweider-private-events-staging.abdokweider1.workers.dev/api/public-catalog";
+  const FEED = new URL("./published-catalog.json", document.baseURI).href;
   const VALID_CATEGORY_IDS = new Set([
     "venue-only", "breakfast", "lunch", "dinner", "sweets-coffee",
     "wedding", "special-events", "corporate-cultural"

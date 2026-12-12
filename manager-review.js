@@ -73,6 +73,10 @@ $("decisionForm").onsubmit=async e=>{
  try{
   const result=await request("/api/manager/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:booking.id,version:booking.version,decision:approve?"approve":"reject",total:v.total,deposit:v.deposit,staffNote:staff,customerMessage:text})});
   show("booking",false);show("result",true);
+  if(typeof result.shopifyAdminUrl==="string"&&result.shopifyAdminUrl.startsWith("https://admin.shopify.com/store/b5mva3-20/content/entries/private_event_request/")){
+    $("backToAdmin").href=result.shopifyAdminUrl;
+    $("backToAdmin").textContent="فتح سجل الحجز في Shopify";
+  }
   if(approve){
     $("resultTitle").textContent="تم حفظ العرض وبدء إجراء الفاتورة";
     $("resultText").textContent="أرسل النظام أمر دفع العربون إلى Shopify بقيمة "+money(v.deposit)+" للعميل "+booking.email+". الإرسال يتم عبر Shopify في الخلفية؛ راجع سجل الحجز للتحقق من إتمامه. لم يُحصّل أي مبلغ تلقائياً.";

@@ -74,8 +74,8 @@ $("decisionForm").onsubmit=async e=>{
   const result=await request("/api/manager/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:booking.id,version:booking.version,decision:approve?"approve":"reject",total:v.total,deposit:v.deposit,staffNote:staff,customerMessage:text})});
   show("booking",false);show("result",true);
   if(approve){
-    $("resultTitle").textContent=result.invoiceSent?"تم إرسال فاتورة العربون":"تم حفظ العرض";
-    $("resultText").textContent=result.invoiceSent?"سجّل Shopify إرسال مطالبة دفع إلى "+booking.email+" بقيمة "+money(v.deposit)+". لم يُخصم أي مبلغ تلقائياً.":"يرجى مراجعة الفاتورة داخل Shopify قبل أي إرسال آخر.";
+    $("resultTitle").textContent="تم حفظ العرض وبدء إجراء الفاتورة";
+    $("resultText").textContent="أرسل النظام أمر دفع العربون إلى Shopify بقيمة "+money(v.deposit)+" للعميل "+booking.email+". الإرسال يتم عبر Shopify في الخلفية؛ راجع سجل الحجز للتحقق من إتمامه. لم يُحصّل أي مبلغ تلقائياً.";
     show("replyLink",false);
   }else{
     $("resultTitle").textContent="تم تسجيل رفض الحجز";

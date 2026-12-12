@@ -1,0 +1,95 @@
+"use strict";
+(function(){
+const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+const ref=(q.get("ref")||"").toUpperCase(), money=x=>"£"+Number(x||0).toFixed(2);
+let booking=null, sending=false;
+const note=(message,type)=>{ $("notice").textContent=message;$("notice").className="notice"+(type?" "+type:""); };
+const show=(id,yes)=>{$(id).hidden=!yes;};
+if(!/^PE-[0-9]{8}-[A-Z0-9]{8}$/.test(ref)){note("رابط الحجز غير صحيح. افتح الرابط من بريد الإدارة.","error");return;}
+function currentDecision(){return document.querySelector("input[name=decision]:checked").value;}
+function calculate(){
+ const total=Number($("total").value),mode=$("depositType").value;
+ const deposit=mode==="custom"?Number($("customDeposit").value):Math.round(total*Number(mode))/100;
+ $("charge").textContent=money(deposit);
+ return {total,deposit};
+}
+function toggle(){
+ const approve=currentDecision()==="approve";
+ show("moneyFields",approve);show("rejectHelp",!approve);
+ $("total").required=approve;$("customDeposit").required=approve&&$("depositType").value==="custom";
+ show("customDepositWrap",approve&&$("depositType").value==="custom");
+ $("submit").textContent=approve?"موافقة وإرسال فاتورة Shopify":"رفض وحفظ القرار وفتح رسالة للزبون";
+ $("promise").textContent=approve?"ستُرسل فاتورة دفع حقيقية إلى بريد العميل بعد التأكيد. الدفع يتم فقط بواسطة العميل.":"لن تُنشأ فاتورة عند الرفض، وسيُفتح بريد جاهز للرد اليدوي.";
+ const current=$("customerMessage").dataset.kind;
+ if(current!==String(approve)){
+   $("customerMessage").value=approve?
+     "Thank you for choosing KWEIDER for your private event. Please use the secure Shopify payment link to pay your deposit. Your booking is subject to final confirmation.":
+     "Thank you for your interest in KWEIDER Private Events. We regret that we are unable to accommodate this booking request. Please contact us if you would like to discuss an alternative date.";
+   $("customerMessage").dataset.kind=String(approve);
+ }
+ calculate();
+}
+async function request(path,options){const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});let x={};try{x=await r.json();}catch{};if(!r.ok){const e=new Error(x.message||x.error||("HTTP_"+r.status));e.status=r.status;throw e;}return x;}
+async function load(){
+  try{
+    const data=await request("/api/manager/booking?ref="+encodeURIComponent(ref));
+    booking=data.booking;
+    if(!booking||booking.id!==ref)throw Error("BOOKING_MISMATCH");
+    show("login",false);show("booking",true);
+    $("ref").textContent=booking.id;$("status").textContent=booking.status;
+    $("name").textContent=booking.name||"—";$("email").textContent=booking.email||"—";$("phone").textContent=booking.phone||"—";
+    $("event").textContent=[booking.experience,booking.package].filter(Boolean).join(" — ");
+    $("date").textContent=[booking.date,booking.time].filter(Boolean).join(" · ")+" · "+(booking.duration||"—")+" h";
+    $("guests").textContent="Guests: "+(booking.guests||"—");
+    $("estimate").textContent=money(booking.estimated);
+    $("selected").textContent=booking.selected||"—";$("special").textContent=booking.notes||"";
+    $("total").value=(booking.final??booking.estimated??0).toFixed(2);
+    note("تم تحميل طلب الحجز. راجع التفاصيل وحدد قرار الإدارة.","success");
+    const locked=!["new","pending","quoted"].includes(String(booking.status).toLowerCase())||!!booking.draftOrderId||!!booking.paymentLink;
+    if(locked){$("submit").disabled=true;note("هذا الطلب مغلق أو لديه فاتورة مرتبطة. لا يُنشأ قرار أو رابط دفع مكرر. افتحه في Shopify للمراجعة.","error");}
+    toggle();
+  }catch(e){
+    if(e.status===401){show("login",true);show("booking",false);note("سجّل الدخول بصلاحية المدير للمتابعة.");}
+    else{show("login",false);show("booking",false);note("تعذّر جلب الطلب: "+(e.message||"error"),"error");}
+  }
+}
+$("loginForm").onsubmit=async e=>{e.preventDefault();const password=$("password").value;if(!password)return;
+  try{await request("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:"owner",password,remember:false})});$("password").value="";await load();}
+  catch(err){note("تعذر الدخول: "+(err.message||"تحقق من كلمة المرور"),"error");}
+};
+document.querySelectorAll("input[name=decision]").forEach(x=>x.onchange=toggle);
+$("depositType").onchange=toggle;
+$("total").oninput=calculate;$("customDeposit").oninput=calculate;
+$("decisionForm").onsubmit=async e=>{
+ e.preventDefault();if(!booking||sending)return;
+ const approve=currentDecision()==="approve",v=calculate(),text=$("customerMessage").value.trim(),staff=$("staffNote").value.trim();
+ if(!text){note("أضف رسالة للزبون.","error");return;}
+ if(approve&&(!Number.isFinite(v.total)||v.total<=0||v.total>100000||!Number.isInteger(Math.round(v.total*100))||!Number.isFinite(v.deposit)||v.deposit+0.001<v.total*.5||v.deposit>v.total)){note("تحقق من المبلغ والعربون. الحد الأدنى للعربون 50%.","error");return;}
+ const confirmed=confirm(approve?
+  "تأكيد إرسال فاتورة Shopify فعلية إلى "+booking.email+" بقيمة "+money(v.deposit)+"؟":
+  "تأكيد تسجيل رفض الطلب؟ سيُفتح بريد جاهز للرد، ويجب الضغط على إرسال من البريد.");
+ if(!confirmed)return;
+ sending=true;$("submit").disabled=true;note("جارٍ حفظ القرار...");
+ try{
+  const result=await request("/api/manager/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:booking.id,version:booking.version,decision:approve?"approve":"reject",total:v.total,deposit:v.deposit,staffNote:staff,customerMessage:text})});
+  show("booking",false);show("result",true);
+  if(approve){
+    $("resultTitle").textContent=result.invoiceSent?"تم إرسال فاتورة العربون":"تم حفظ العرض";
+    $("resultText").textContent=result.invoiceSent?"سجّل Shopify إرسال مطالبة دفع إلى "+booking.email+" بقيمة "+money(v.deposit)+". لم يُخصم أي مبلغ تلقائياً.":"يرجى مراجعة الفاتورة داخل Shopify قبل أي إرسال آخر.";
+    show("replyLink",false);
+  }else{
+    $("resultTitle").textContent="تم تسجيل رفض الحجز";
+    $("resultText").textContent="تم تحديث حالة الحجز في Shopify. افتح رسالة الزبون الجاهزة من الزر ثم اضغط إرسال داخل بريدك.";
+    const subject="KWEIDER Private Events — Booking "+booking.id;
+    const body="Dear "+(booking.name||"Customer")+",\n\n"+text+"\n\nBooking reference: "+booking.id+"\n\nKWEIDER Private Events\norders@kweidersweets.co.uk";
+    $("replyLink").href="mailto:"+encodeURIComponent(booking.email)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+    show("replyLink",true);
+  }
+  note("تم حفظ القرار بنجاح.","success");
+ }catch(err){
+   note("لم يكتمل الإجراء: "+(err.message||"راجع حالة الحجز في Shopify قبل تكراره."),"error");
+   $("submit").disabled=false;
+ }finally{sending=false;}
+};
+load();
+})();

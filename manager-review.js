@@ -5,7 +5,7 @@ const ref=(q.get("ref")||"").toUpperCase(), money=x=>"£"+Number(x||0).toFixed(2
 let booking=null, sending=false;
 const note=(message,type)=>{ $("notice").textContent=message;$("notice").className="notice"+(type?" "+type:""); };
 const show=(id,yes)=>{$(id).hidden=!yes;};
-if(!/^PE-[0-9]{8}-[A-Z0-9]{8}$/.test(ref)){note("رابط الحجز غير صحيح. افتح الرابط من بريد الإدارة.","error");return;}
+if(ref&&!/^PE-[0-9]{8}-[A-Z0-9]{8}$/.test(ref)){note("رقم الحجز غير صحيح.","error");return;}
 function currentDecision(){return document.querySelector("input[name=decision]:checked").value;}
 function calculate(){
  const total=Number($("total").value),mode=$("depositType").value;
@@ -30,7 +30,44 @@ function toggle(){
  calculate();
 }
 async function request(path,options){const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});let x={};try{x=await r.json();}catch{};if(!r.ok){const e=new Error(x.message||x.error||("HTTP_"+r.status));e.status=r.status;throw e;}return x;}
+let allRequests=[];
+async function loadInbox(){
+ try{
+  const data=await request("/api/admin/bookings");
+  if(!Array.isArray(data.bookings))throw Error("بيانات الطلبات غير متاحة");
+  allRequests=data.bookings.slice().sort((a,b)=>String(b.submitted||"").localeCompare(String(a.submitted||"")));
+  show("login",false);show("requests",true);show("booking",false);
+  drawInbox();
+  note("تم تحميل طلبات الحجوزات من Shopify.","success");
+ }catch(e){
+  if(e.status===401){show("login",true);show("requests",false);note("سجّل الدخول إلى لوحة المدير لعرض طلبات الحجوزات.");}
+  else{show("requests",false);note("تعذر قراءة الحجوزات: "+(e.message||"يرجى تحديث الصفحة"),"error");}
+ }
+}
+function drawInbox(){
+ const el=$("requestRows");el.textContent="";
+ const onlyOpen=$("requestFilter").value==="open";
+ const visible=allRequests.filter(x=>!onlyOpen||["new","pending","quoted"].includes(String(x.status||"").toLowerCase()));
+ if(!visible.length){const msg=document.createElement("p");msg.className="muted";msg.textContent="لا توجد طلبات ضمن هذا التصنيف.";el.append(msg);return;}
+ for(const b of visible.slice(0,100)){
+   if(!/^PE-[0-9]{8}-[A-Z0-9]{8}$/.test(b.id||""))continue;
+   const item=document.createElement("div");item.className="card";item.style.margin="9px 0";item.style.padding="12px";
+   const row=document.createElement("div");row.className="row";
+   const details=document.createElement("div");
+   const title=document.createElement("strong");title.textContent=b.id+" — "+(b.status||"");
+   const desc=document.createElement("div");desc.className="muted";
+   desc.textContent=[b.experience,b.package,b.date,b.time,((b.guests||"—")+" ضيف")].filter(Boolean).join(" · ");
+   details.append(title,desc);
+   const link=document.createElement("a");link.href="/review?ref="+encodeURIComponent(b.id);
+   link.className="button";link.textContent="مراجعة الحجز";
+   row.append(details,link);item.append(row);el.append(item);
+ }
+}
+$("requestFilter").onchange=drawInbox;
+$("refreshRequests").onclick=loadInbox;
 async function load(){
+ if(!ref)return loadInbox();
+
   try{
     const data=await request("/api/manager/booking?ref="+encodeURIComponent(ref));
     booking=data.booking;

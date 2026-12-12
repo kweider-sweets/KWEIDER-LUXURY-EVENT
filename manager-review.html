@@ -35,6 +35,14 @@ footer{font-size:12px;text-align:center;color:#756b61;padding:22px}
     <div class="row"><span>التقدير الأصلي</span><strong class="price" id="estimate"></strong></div>
     <details><summary>عرض الأصناف وملاحظات العميل</summary><div id="selected" class="summary"></div><p id="special" class="summary"></p></details>
   </div>
+  <section id="paymentBox" class="card" hidden>
+   <h2>٤. التحقق من العربون وتأكيد المناسبة</h2>
+   <p class="muted">يجب أن يظهر طلب مدفوع ومطابق للحجز في Shopify قبل إتاحة زر التأكيد.</p>
+   <div id="paymentInfo" class="notice">لم يُفحص الدفع بعد.</div>
+   <p><button id="checkPayment" type="button">التحقق من دفع العربون</button>
+   <button id="confirmBooking" type="button" disabled>تأكيد الحجز بعد الدفع</button></p>
+   <p class="muted"><small>تأكيد الحجز لا يرسل فاتورة جديدة، ويتطلب توفر الموعد. سيرد النظام بالرفض إذا لم يثبت الدفع.</small></p>
+  </section>
   <form id="decisionForm" class="card">
    <h2>١. قرار الإدارة</h2>
    <div class="choice"><label><input type="radio" name="decision" value="approve" checked> موافقة وإرسال فاتورة العربون</label><label><input type="radio" name="decision" value="reject"> رفض الطلب</label></div>

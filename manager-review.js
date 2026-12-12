@@ -140,6 +140,17 @@ $("decisionForm").onsubmit=async e=>{
  try{
   const result=await request("/api/manager/decision",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({reference:booking.id,version:booking.version,decision:approve?"approve":"reject",total:v.total,deposit:v.deposit,staffNote:staff,customerMessage:text})});
   show("booking",false);show("result",true);
+  if(staff){
+    const staffSubject="KWEIDER Private Events — Staff Instructions "+booking.id;
+    const staffBody="Booking: "+booking.id+"\nEvent: "+booking.experience+" — "+booking.package+
+      "\nDate: "+booking.date+" "+booking.time+"\nGuests: "+booking.guests+
+      "\n\nManager instructions:\n"+staff+"\n\nKWEIDER Private Events";
+    $("staffLink").href="https://mail.google.com/mail/?view=cm&fs=1&to="+
+      encodeURIComponent("orders@kweidersweets.co.uk")+"&su="+
+      encodeURIComponent(staffSubject)+"&body="+encodeURIComponent(staffBody);
+    $("staffLink").target="_blank";$("staffLink").rel="noopener noreferrer";
+    show("staffLink",true);
+  }else{show("staffLink",false);}
   if(typeof result.shopifyAdminUrl==="string"&&result.shopifyAdminUrl.startsWith("https://admin.shopify.com/store/b5mva3-20/content/entries/private_event_request/")){
     $("backToAdmin").href=result.shopifyAdminUrl;
     $("backToAdmin").textContent="فتح سجل الحجز في Shopify";

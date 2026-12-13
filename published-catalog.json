@@ -1,5 +1,5 @@
 {
-  "version": "acfcdf73828cb6a8301e63cb6b5087ea811cfab5efd33aac3f14d839e7401a9f",
+  "version": "4a2d0287f0947825332f082e4c5b8ec9e2c5fe245808f7379335daee3b2d6b65",
   "menuVerified": true,
   "reviewCount": 0,
   "catalog": {
@@ -21,40 +21,38 @@
         "name": "Venue Only",
         "ar": "المكان فقط",
         "description": "Private use of the full first floor.",
-        "image": "https://bookings.kweidersweets.co.uk/images/venue-only.webp",
-        "descriptionAr": "",
         "active": true,
-        "min": 40,
-        "max": 85,
+        "image": "https://bookings.kweidersweets.co.uk/images/venue-only.webp",
         "kind": "fixed",
+        "min": 60,
+        "max": 85,
         "durations": [
           {
             "hours": 2,
-            "price": 399
+            "price": 900
           },
           {
             "hours": 4,
-            "price": 700
+            "price": 1350
           },
           {
             "hours": 6,
-            "price": 1000
+            "price": 1950
           }
         ],
-        "tiers": [],
-        "coffeeChoices": []
+        "coffeeChoices": [],
+        "tiers": []
       },
       {
         "id": "breakfast",
         "name": "Damascene Breakfast",
         "ar": "المكان + الفطور",
         "description": "Classic · Super · Luxury packages.",
-        "image": "https://bookings.kweidersweets.co.uk/images/breakfast.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/breakfast.webp",
+        "kind": "per-guest",
         "min": 40,
         "max": 85,
-        "kind": "per-guest",
         "durations": [
           {
             "hours": 2,
@@ -69,19 +67,20 @@
             "price": 250
           }
         ],
+        "coffeeChoices": [],
         "tiers": [
           {
             "id": "classic",
             "name": "Classic",
             "ar": "كلاسيك",
             "price": 4.59,
+            "active": true,
+            "coverage": true,
             "included": "Bread\nPickles\nWater\nClassic Black Tea",
             "includedAr": "",
             "description": "Individual setting.",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "olive-oil-foul",
@@ -210,13 +209,13 @@
             "name": "Super",
             "ar": "سوبر",
             "price": 7.99,
+            "active": true,
+            "coverage": true,
             "included": "Olives\nJam\nButter\nPickles\nWater\nBread\nClassic Black Tea",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "olive-oil-foul",
@@ -360,13 +359,13 @@
             "name": "Luxury",
             "ar": "فاخر",
             "price": 12.99,
+            "active": true,
+            "coverage": true,
             "included": "Olive Oil Labneh\nWhite Cheese\nOlives\nJam\nButter\nPickles\nWater\nBread\nClassic Black Tea",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "olive-oil-foul",
@@ -475,20 +474,18 @@
               }
             ]
           }
-        ],
-        "coffeeChoices": []
+        ]
       },
       {
         "id": "lunch",
         "name": "Private Lunch",
         "ar": "المكان + الغداء",
         "description": "Classic · Super · Luxury packages.",
-        "image": "https://bookings.kweidersweets.co.uk/images/lunch.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/lunch.webp",
+        "kind": "per-guest",
         "min": 40,
         "max": 85,
-        "kind": "per-guest",
         "durations": [
           {
             "hours": 2,
@@ -503,19 +500,20 @@
             "price": 250
           }
         ],
+        "coffeeChoices": [],
         "tiers": [
           {
             "id": "classic",
             "name": "Classic",
             "ar": "كلاسيك",
             "price": 9.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\n1 Meat Kibbeh\nPlain Yogurt\nBread\nWater",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -569,13 +567,13 @@
             "name": "Super",
             "ar": "سوبر",
             "price": 15.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\nHummus\n1 Cheese Burek\n1 Meat Kibbeh\nPlain Yogurt\nBread\nWater\nClassic Black Tea",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -629,13 +627,13 @@
             "name": "Luxury",
             "ar": "فاخر",
             "price": 19.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\nHummus\n1 Cheese Burek\n1 Meat Kibbeh\nFattoush\nPlain Yogurt\nBread\nWater\nClassic Black Tea",
             "includedAr": "",
             "description": "Premium individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -684,20 +682,18 @@
               }
             ]
           }
-        ],
-        "coffeeChoices": []
+        ]
       },
       {
         "id": "dinner",
         "name": "Private Dinner",
         "ar": "المكان + العشاء",
         "description": "Classic · Super · Luxury packages.",
-        "image": "https://bookings.kweidersweets.co.uk/images/dinner.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/dinner.webp",
+        "kind": "per-guest",
         "min": 40,
         "max": 85,
-        "kind": "per-guest",
         "durations": [
           {
             "hours": 2,
@@ -712,19 +708,20 @@
             "price": 250
           }
         ],
+        "coffeeChoices": [],
         "tiers": [
           {
             "id": "classic",
             "name": "Classic",
             "ar": "كلاسيك",
             "price": 9.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\n1 Meat Kibbeh\nPlain Yogurt\nBread\nWater",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -778,13 +775,13 @@
             "name": "Super",
             "ar": "سوبر",
             "price": 15.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\nHummus\nCheese Burek\n1 Meat Kibbeh\nPlain Yogurt\nBread\nClassic Black Tea\nWater",
             "includedAr": "",
             "description": "Individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -838,13 +835,13 @@
             "name": "Luxury",
             "ar": "فاخر",
             "price": 19.59,
+            "active": true,
+            "coverage": true,
             "included": "Moutabal\nHummus\n1 Cheese Burek + 1 Meat Burek\n1 Meat Kibbeh\nFattoush\nCucumber Yogurt\nBread\nClassic Black Tea\nWater\nBitter Arabic Coffee",
             "includedAr": "",
             "description": "Premium individual setting",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "ouzi",
@@ -893,20 +890,18 @@
               }
             ]
           }
-        ],
-        "coffeeChoices": []
+        ]
       },
       {
         "id": "sweets-coffee",
         "name": "Damascene Sweets & Coffee",
         "ar": "حلويات دمشقية وقهوة",
         "description": "Classic · Super · Luxury hospitality.",
-        "image": "https://bookings.kweidersweets.co.uk/images/sweets-drinks.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/sweets-drinks.webp",
+        "kind": "per-guest",
         "min": 40,
         "max": 85,
-        "kind": "per-guest",
         "durations": [
           {
             "hours": 2,
@@ -920,6 +915,10 @@
             "hours": 4,
             "price": 250
           }
+        ],
+        "coffeeChoices": [
+          "Cardamom Arabic Coffee",
+          "Roasted Espresso"
         ],
         "tiers": [
           {
@@ -927,13 +926,13 @@
             "name": "Classic",
             "ar": "كلاسيك",
             "price": 4.59,
+            "active": true,
+            "coverage": true,
             "included": "Arabic Coffee or Espresso\nWater",
             "includedAr": "",
             "description": "Refined Damascene hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "madlouka",
@@ -1047,13 +1046,13 @@
             "name": "Super",
             "ar": "سوبر",
             "price": 9.99,
+            "active": true,
+            "coverage": true,
             "included": "Arabic Coffee or Espresso\nJuice\nWater",
             "includedAr": "",
             "description": "Fuller hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "cheese-kunafa",
@@ -1257,13 +1256,13 @@
             "name": "Luxury",
             "ar": "فاخر",
             "price": 12.99,
+            "active": true,
+            "coverage": true,
             "included": "Mixed Salted Nuts on the table\nArabic Coffee or Espresso\nJuice\nWater",
             "includedAr": "",
             "description": "Premium hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "cheese-kunafa",
@@ -1477,10 +1476,6 @@
               }
             ]
           }
-        ],
-        "coffeeChoices": [
-          "Cardamom Arabic Coffee",
-          "Roasted Espresso"
         ]
       },
       {
@@ -1488,12 +1483,11 @@
         "name": "Wedding Hospitality",
         "ar": "ضيافة حفلات الزفاف",
         "description": "Classic · Super · Luxury · Wedding Dinner.",
-        "image": "https://bookings.kweidersweets.co.uk/images/wedding.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/wedding.webp",
+        "kind": "per-guest",
         "min": 40,
         "max": 85,
-        "kind": "per-guest",
         "durations": [
           {
             "hours": 2,
@@ -1508,19 +1502,20 @@
             "price": 250
           }
         ],
+        "coffeeChoices": [],
         "tiers": [
           {
             "id": "classic",
             "name": "Classic",
             "ar": "كلاسيك",
             "price": 12,
+            "active": true,
+            "coverage": true,
             "included": "1 Petit Four piece\nOrange / Pineapple / Mango juice\nWater",
             "includedAr": "",
             "description": "Classic wedding hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "muhallaya",
@@ -1619,13 +1614,13 @@
             "name": "Super",
             "ar": "سوبر",
             "price": 16,
+            "active": true,
+            "coverage": true,
             "included": "1 Petit Four piece\nOrange / Pineapple / Mango juice\n1 Chocolate piece\nBitter Arabic Coffee",
             "includedAr": "",
             "description": "Enhanced wedding hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "muhallaya",
@@ -1739,13 +1734,13 @@
             "name": "Luxury",
             "ar": "فاخر",
             "price": 19.99,
+            "active": true,
+            "coverage": true,
             "included": "2 Petit Four pieces\nOrange / Pineapple / Mango juice\n1 Chocolate piece\nMixed Salted Nuts on the table\nSugared Almonds\nBitter Arabic Coffee",
             "includedAr": "",
             "description": "Luxury wedding hospitality",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": true,
             "choices": [
               {
                 "id": "muhallaya-nuts",
@@ -1859,13 +1854,13 @@
             "name": "Wedding Dinner",
             "ar": "عشاء الزفاف",
             "price": 28.59,
+            "active": true,
+            "coverage": false,
             "included": "Traditional Rice with Bone-In Meat\nPlain Yogurt\nTomato Sauce\nWater\nCola\nBitter Arabic Coffee Service",
             "includedAr": "",
             "description": "Complete wedding dinner",
             "descriptionAr": "",
             "image": "",
-            "active": true,
-            "coverage": false,
             "choices": [
               {
                 "id": "cream-baklava-2",
@@ -1914,38 +1909,35 @@
               }
             ]
           }
-        ],
-        "coffeeChoices": []
+        ]
       },
       {
         "id": "special-events",
         "name": "Special Events",
         "ar": "فعاليات خاصة",
         "description": "Tailored event request with our management team.",
-        "image": "https://bookings.kweidersweets.co.uk/images/venue-hero.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/venue-hero.webp",
+        "kind": "quote",
         "min": 40,
         "max": 85,
-        "kind": "quote",
         "durations": [],
-        "tiers": [],
-        "coffeeChoices": []
+        "coffeeChoices": [],
+        "tiers": []
       },
       {
         "id": "corporate-cultural",
         "name": "Corporate & Cultural Events",
         "ar": "مؤسسات وفعاليات ثقافية",
         "description": "Meetings, workshops, talks and cultural gatherings.",
-        "image": "https://bookings.kweidersweets.co.uk/images/special-events.webp",
-        "descriptionAr": "",
         "active": true,
+        "image": "https://bookings.kweidersweets.co.uk/images/special-events.webp",
+        "kind": "quote",
         "min": 40,
         "max": 85,
-        "kind": "quote",
         "durations": [],
-        "tiers": [],
-        "coffeeChoices": []
+        "coffeeChoices": [],
+        "tiers": []
       }
     ]
   }
